@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Matière — Révi'Notes Drive</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-logo">📚</span>
+        <span class="brand-name">Révi'Notes Drive</span>
+      </a>
+      <div class="topbar-actions">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="subjectSearch" placeholder="Rechercher un PDF..." autocomplete="off" />
+        </div>
+        <a href="index.html" class="btn btn-outline">← Toutes les matières</a>
+        <button id="themeToggle" class="btn-icon" title="Changer de thème" aria-label="Mode sombre">🌙</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="subject-header-card">
+      <div class="subject-title-wrap">
+        <span class="subject-big-icon" id="subjectIconDisplay">📘</span>
+        <div>
+          <h1 id="subjectTitleDisplay">Matière</h1>
+          <p id="driveFolderLinkWrap" class="muted"></p>
+          <p id="subjectCountDisplay" class="muted">0 PDF</p>
+        </div>
+      </div>
+      <div class="subject-header-actions">
+        <label class="btn btn-primary" title="Téléverser un PDF (toutes les pages) directement dans ce dossier Google Drive">
+          📄 Ajouter un PDF dans ce dossier
+          <input type="file" id="quickPdfInput" accept=".pdf,application/pdf" multiple hidden />
+        </label>
+      </div>
+    </section>
+
+    <section class="pdf-shelf">
+      <div class="section-header">
+        <h2>PDF enregistrés dans Google Drive</h2>
+        <span class="muted">Cliquez sur un bouton pour ouvrir le PDF complet (toutes les pages)</span>
+      </div>
+      <div id="pdfButtonsGrid" class="pdf-buttons-grid"></div>
+      <p id="emptyPdfs" class="muted hidden">Aucun PDF dans ce dossier pour le moment.</p>
+    </section>
+  </main>
+
+  <div id="viewModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <span class="tag">Google Drive · PDF complet</span>
+          <h3 id="viewTitle" style="margin-top:4px;"></h3>
+        </div>
+        <button class="modal-close" data-close="viewModal">✕</button>
+      </div>
+      <div id="viewAttachment" class="view-attachment"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" data-close="viewModal">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Révi'Notes — Google Drive</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-logo">📚</span>
+        <span class="brand-name">Révi'Notes Drive</span>
+      </a>
+      <div class="topbar-actions">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="globalSearch" placeholder="Rechercher un PDF..." autocomplete="off" />
+        </div>
+        <button id="themeToggle" class="btn-icon" title="Changer de thème" aria-label="Mode sombre">🌙</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="configBanner" class="config-banner hidden">
+      <div>
+        <b>URL Google Apps Script non configurée :</b> collez l'URL de votre Web App Apps Script dans <code>js/config.js</code> pour connecter votre Google Drive.
+      </div>
+    </div>
+
+    <section class="quote-banner">
+      <div class="quote-badge">Inspiration &amp; Méthode</div>
+      <blockquote class="quote-text" id="quoteText">
+        « Le génie est fait d'un pour cent d'inspiration et de quatre-vingt-dix-neuf pour cent de transpiration. »
+      </blockquote>
+      <div class="quote-footer">
+        <cite class="quote-author" id="quoteAuthor">— Thomas Edison</cite>
+        <button id="nextQuoteBtn" class="btn-quote">↻ Autre citation</button>
+      </div>
+    </section>
+
+    <section id="searchResultsSection" class="hidden">
+      <div class="section-header">
+        <h2>Résultats de recherche</h2>
+        <button id="clearSearchBtn" class="btn-link">Effacer</button>
+      </div>
+      <div id="searchResultsGrid" class="cards-grid"></div>
+    </section>
+
+    <section id="subjectsSection">
+      <div class="section-header">
+        <h2>Mes Matières (Dossiers Google Drive)</h2>
+        <button id="addSubjectBtn" class="btn btn-primary">+ Nouvelle matière</button>
+      </div>
+      <div id="subjectsGrid" class="subjects-grid"></div>
+    </section>
+  </main>
+
+  <div id="subjectModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Créer un dossier de matière</h3>
+        <button class="modal-close" data-close="subjectModal">✕</button>
+      </div>
+      <form id="subjectForm">
+        <div class="form-group">
+          <label for="subjectName">Nom de la matière</label>
+          <input type="text" id="subjectName" required placeholder="Ex : Informatique..." />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="subjectIcon">Icône (Emoji)</label>
+            <input type="text" id="subjectIcon" value="📘" maxlength="4" required />
+          </div>
+          <div class="form-group">
+            <label for="subjectColor">Couleur</label>
+            <input type="color" id="subjectColor" value="#3b5bdb" />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close="subjectModal">Annuler</button>
+          <button type="submit" class="btn btn-primary">Créer le dossier</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
