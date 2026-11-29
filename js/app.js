@@ -10,18 +10,16 @@ function renderIcon(icon, name) {
 const THEME_KEY = "revinotes_theme";
 
 const QUOTES = [
-  { text: "Le génie est fait d'un pour cent d'inspiration et de quatre-vingt-dix-neuf pour cent de transpiration.", author: "Thomas Edison" },
-  { text: "Derrière chaque œuvre achevée se cache un atelier invisible où l'idée prend forme à l'abri des regards.", author: "Atelier de création" },
-  { text: "La création n'est pas un éclair tombé du ciel : c'est une alchimie lente entre le doute, l'essai et la patience.", author: "Atelier de création" },
-  { text: "Les plus grands secrets de fabrication ne s'écrivent pas d'un coup : ils se forgent page après page, rature après rature.", author: "Atelier de création" },
-  { text: "Comprendre comment une chose est bâtie, c'est déjà détenir une part de son mystère.", author: "Atelier de création" },
-  { text: "Le brouillon est le véritable sanctuaire de la création : c'est là que l'imparfait ose devenir possible.", author: "Atelier de création" },
-  { text: "Créer, c'est assembler des fragments épars jusqu'à ce qu'ils trouvent une logique que personne ne voyait encore.", author: "Atelier de création" },
-  { text: "Chaque fiche relue, chaque schéma tracé est une clé qui ouvre un peu plus la porte de la maîtrise.", author: "Atelier de création" },
-  { text: "La clarté d'une idée naît souvent du chaos organisé de ses premiers essais.", author: "Atelier de création" },
-  { text: "Ce que l'on bâtit avec méthode et constance finit toujours par résister à l'épreuve du temps.", author: "Atelier de création" },
-  { text: "La véritable invention commence là où l'on refuse de s'arrêter à la première intuition.", author: "Atelier de création" },
-  { text: "Chaque détail soigné dans l'ombre prépare la solidité de l'ensemble au grand jour.", author: "Atelier de création" }
+  { text: "L'art consiste à travailler dur, à garder l'espoir et à ne pas perdre la tête.", author: "Nina Simone" },
+  { text: "L'inspiration existe, mais il faut qu'elle vous trouve au travail.", author: "Pablo Picasso" },
+  { text: "Travailler, c'est créer, c'est vivre deux fois.", author: "Albert Camus" },
+  { text: "La création demande du courage et de la patience, pas des éclairs de hasard.", author: "Gustave Flaubert" },
+  { text: "Il faut toujours garder un peu d'ordre en soi pour que l'imagination puisse s'aventurer sans se perdre.", author: "Paul Valéry" },
+  { text: "Chaque jour où l'on trace une ligne, une phrase ou une idée prépare l'œuvre de demain.", author: "Colette" },
+  { text: "La simplicité est l'aboutissement de la recherche et de l'effort.", author: "Frédéric Chopin" },
+  { text: "On ne fait pas de l'art avec de bonnes intentions, mais avec du temps, de l'écoute et du travail.", author: "Igor Stravinsky" },
+  { text: "Écrire, composer ou peindre, c'est chercher la vérité d'une forme jusqu'à ce qu'elle respire juste.", author: "Marguerite Yourcenar" },
+  { text: "La discipline n'étouffe pas la création : elle lui donne des ailes durables.", author: "Leonard Bernstein" }
 ];
 
 const FALLBACK_SUBJECTS = [

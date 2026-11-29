@@ -6,53 +6,63 @@
   <title>Matière — Révi'Notes Drive</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=7" />
 </head>
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
       <a href="index.html" class="brand">
-        <span class="brand-logo">📚</span>
+        <span class="brand-logo" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="32" height="32">
+            <rect width="36" height="36" rx="10" fill="#3b5bdb"/>
+            <path d="M9 11.5c0-1.1.9-2 2-2h6.5v17H11c-1.1 0-2-.9-2-2v-13zm18 0c0-1.1-.9-2-2-2h-6.5v17H25c1.1 0 2-.9 2-2v-13z" fill="#ffffff"/>
+            <path d="M18 9.5v17" stroke="#c7d2fe" stroke-width="1.5"/>
+          </svg>
+        </span>
         <span class="brand-name">Révi'Notes Drive</span>
       </a>
       <div class="topbar-actions">
-        <div class="search-box">
-          <span class="search-icon">🔍</span>
-          <input type="text" id="subjectSearch" placeholder="Rechercher un PDF..." autocomplete="off" />
-        </div>
-        <a href="index.html" class="btn btn-outline">← Toutes les matières</a>
-        <button id="themeToggle" class="btn-icon" title="Changer de thème" aria-label="Mode sombre">🌙</button>
+        <a href="index.html" class="btn-link">← Toutes les matières</a>
+        <button id="themeToggle" class="btn-icon" type="button" title="Changer de thème" aria-label="Mode sombre">🌙</button>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <section class="subject-header-card">
-      <div class="subject-title-wrap">
-        <span class="subject-big-icon" id="subjectIconDisplay">📘</span>
+    <section class="subject-hero">
+      <div class="subject-hero-left">
+        <div id="subjectIconDisplay" class="subject-hero-icon">📘</div>
         <div>
-          <h1 id="subjectTitleDisplay">Matière</h1>
-          <p id="driveFolderLinkWrap" class="muted"></p>
-          <p id="subjectCountDisplay" class="muted">0 PDF</p>
+          <h1 id="subjectTitleDisplay" style="font-size:1.5rem;">Matière</h1>
+          <p id="subjectCountDisplay" class="muted">0 PDF dans ce dossier</p>
+          <div id="driveFolderLinkWrap" style="margin-top:6px;"></div>
         </div>
       </div>
-      <div class="subject-header-actions">
-        <label class="btn btn-primary" title="Téléverser un PDF (toutes les pages) directement dans ce dossier Google Drive">
-          📄 Ajouter un PDF dans ce dossier
-          <input type="file" id="quickPdfInput" accept=".pdf,application/pdf" multiple hidden />
+      <div>
+        <label class="btn btn-primary" style="cursor:pointer;">
+          + Ajouter un PDF
+          <input type="file" id="quickPdfInput" accept="application/pdf,.pdf" multiple style="display:none;" />
         </label>
       </div>
     </section>
 
-    <section class="pdf-shelf">
-      <div class="section-header">
-        <h2>PDF enregistrés dans Google Drive</h2>
-        <span class="muted">Cliquez sur un bouton pour ouvrir le PDF complet (toutes les pages)</span>
+    <div class="subject-toolbar">
+      <div class="search-box" style="max-width:340px;">
+        <span class="search-icon" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </span>
+        <input type="text" id="subjectSearch" placeholder="Filtrer les PDF de cette matière..." autocomplete="off" />
       </div>
-      <div id="pdfButtonsGrid" class="pdf-buttons-grid"></div>
-      <p id="emptyPdfs" class="muted hidden">Aucun PDF dans ce dossier pour le moment.</p>
-    </section>
+    </div>
+
+    <div id="pdfButtonsGrid" class="pdf-buttons-grid"></div>
+    <div id="emptyPdfs" class="empty-state hidden">
+      <p>Aucun PDF dans ce dossier pour le moment.</p>
+    </div>
   </main>
 
   <div id="viewModal" class="modal hidden">
@@ -63,7 +73,7 @@
           <span class="tag">Google Drive · PDF complet</span>
           <h3 id="viewTitle" style="margin-top:4px;"></h3>
         </div>
-        <button class="modal-close" data-close="viewModal">✕</button>
+        <button class="modal-close" type="button" data-close="viewModal">✕</button>
       </div>
       <div id="viewAttachment" class="view-attachment"></div>
       <div class="modal-actions">
@@ -72,7 +82,7 @@
     </div>
   </div>
 
-  <script src="js/config.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/config.js?v=7"></script>
+  <script src="js/app.js?v=7"></script>
 </body>
 </html>
