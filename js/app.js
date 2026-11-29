@@ -33,22 +33,38 @@ const FALLBACK_SUBJECTS = [
   { id: "demo-anglais", name: "Anglais", icon: "🇬🇧", color: "#e11d48", folderUrl: "", pdfs: [] }
 ];
 
+function getScriptUrl() {
+  if (typeof APPS_SCRIPT_URL === "string" && APPS_SCRIPT_URL.trim().startsWith("https://script.google.com/")) {
+    return APPS_SCRIPT_URL.trim();
+  }
+  return "";
+}
+
 function isConfigured() {
-  return typeof APPS_SCRIPT_URL === "string" && APPS_SCRIPT_URL.trim().startsWith("https://script.google.com/");
+  return Boolean(getScriptUrl());
+}
+
+function extractDriveId(input) {
+  const str = String(input || "").trim();
+  if (!str) return "";
+  if (/^[a-zA-Z0-9_-]{15,}$/.test(str)) return str;
+  const dMatch = str.match(/\/d\/([a-zA-Z0-9_-]+)/);
+  if (dMatch) return dMatch[1];
+  const idMatch = str.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (idMatch) return idMatch[1];
+  return "";
 }
 
 function getPdfPreviewUrl(pdf) {
-  if (pdf.previewUrl) return pdf.previewUrl;
-  if (pdf.id) return `https://drive.google.com/file/d/${pdf.id}/preview`;
-  const match = String(pdf.url || "").match(/\/d\/([a-zA-Z0-9_-]+)/);
-  return match ? `https://drive.google.com/file/d/${match[1]}/preview` : "";
+  const fileId = extractDriveId(pdf && pdf.id) || extractDriveId(pdf && pdf.previewUrl) || extractDriveId(pdf && pdf.url);
+  if (fileId) return `https://drive.google.com/file/d/${fileId}/preview`;
+  return (pdf && pdf.previewUrl) || "";
 }
 
 function getPdfDownloadUrl(pdf) {
-  if (pdf.downloadUrl) return pdf.downloadUrl;
-  if (pdf.id) return `https://drive.google.com/uc?export=download&id=${pdf.id}`;
-  const match = String(pdf.url || "").match(/\/d\/([a-zA-Z0-9_-]+)/);
-  return match ? `https://drive.google.com/uc?export=download&id=${match[1]}` : (pdf.url || "#");
+  const fileId = extractDriveId(pdf && pdf.id) || extractDriveId(pdf && pdf.downloadUrl) || extractDriveId(pdf && pdf.url);
+  if (fileId) return `https://drive.google.com/uc?export=download&id=${fileId}`;
+  return (pdf && pdf.downloadUrl) || (pdf && pdf.url) || "#";
 }
 
 function openPdfModal(pdf) {
@@ -57,36 +73,48 @@ function openPdfModal(pdf) {
   const modal = document.getElementById("viewModal");
   if (!titleEl || !att || !modal) return;
 
-  titleEl.textContent = pdf.title || pdf.name || "Document PDF";
+  titleEl.textContent = (pdf && (pdf.title || pdf.name)) || "Document PDF";
   const previewUrl = getPdfPreviewUrl(pdf);
   const downloadUrl = getPdfDownloadUrl(pdf);
+  const driveUrl = (pdf && pdf.url) || previewUrl || "#";
 
   if (previewUrl) {
     att.innerHTML = `
-      <iframe src="${previewUrl}" title="${titleEl.textContent}" allow="autoplay"></iframe>
+      <iframe src="${previewUrl}" title="${titleEl.textContent}" allow="autoplay" referrerpolicy="no-referrer-when-downgrade"></iframe>
       <p class="muted" style="margin-top:8px;font-size:0.82rem;">
-        Si l'aperçu reste blanc, vérifiez que le PDF ou le dossier Google Drive est partagé en « Tous les utilisateurs disposant du lien » (Lecteur), ou ouvrez-le directement sur Drive.
+        Si l'aperçu reste bloqué par votre navigateur ou Google Drive, cliquez sur « Ouvrir dans Google Drive » ou « Télécharger le PDF ».
       </p>
       <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
-        <a href="${pdf.url || previewUrl}" target="_blank" rel="noopener" class="btn btn-outline">↗ Ouvrir dans Google Drive</a>
+        <a href="${driveUrl}" target="_blank" rel="noopener" class="btn btn-outline">↗ Ouvrir dans Google Drive</a>
         <a href="${downloadUrl}" target="_blank" rel="noopener" class="btn btn-primary">⬇️ Télécharger le PDF</a>
       </div>
     `;
   } else {
-    att.innerHTML = `<p class="muted">Aperçu disponible une fois connecté à Google Drive.</p>`;
+    att.innerHTML = `<p class="muted">Aperçu indisponible pour ce fichier.</p>`;
   }
   modal.classList.remove("hidden");
 }
 
 async function apiGetSubjects() {
-  if (!isConfigured()) return FALLBACK_SUBJECTS;
-  const res = await fetch(`${APPS_SCRIPT_URL}?action=listSubjects`, { cache: "no-store" });
-  const data = await res.json();
-  return Array.isArray(data.subjects) ? data.subjects : [];
+  const scriptUrl = getScriptUrl();
+  if (!scriptUrl) return FALLBACK_SUBJECTS;
+  try {
+    const sep = scriptUrl.includes("?") ? "&" : "?";
+    const res = await fetch(`${scriptUrl}${sep}action=listSubjects&_=${Date.now()}`, { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    if (Array.isArray(data)) return data;
+    if (data && Array.isArray(data.subjects)) return data.subjects;
+    return FALLBACK_SUBJECTS;
+  } catch (err) {
+    console.warn("Repli sur les matières locales :", err);
+    return FALLBACK_SUBJECTS;
+  }
 }
 
 async function apiPost(payload) {
-  const res = await fetch(APPS_SCRIPT_URL, {
+  const scriptUrl = getScriptUrl();
+  const res = await fetch(scriptUrl, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify(payload)
@@ -126,6 +154,7 @@ function setupModalClosers() {
   document.querySelectorAll("[data-close]").forEach(btn => {
     btn.addEventListener("click", () => {
       const modal = document.getElementById(btn.dataset.close);
+      if (!modal) return;
       if (btn.dataset.close === "viewModal") {
         const att = document.getElementById("viewAttachment");
         if (att) att.innerHTML = "";
@@ -135,11 +164,13 @@ function setupModalClosers() {
   });
   document.querySelectorAll(".modal-backdrop").forEach(bg => {
     bg.addEventListener("click", () => {
-      if (bg.parentElement.id === "viewModal") {
+      const parent = bg.parentElement;
+      if (!parent) return;
+      if (parent.id === "viewModal") {
         const att = document.getElementById("viewAttachment");
         if (att) att.innerHTML = "";
       }
-      bg.parentElement.classList.add("hidden");
+      parent.classList.add("hidden");
     });
   });
 }
@@ -149,29 +180,37 @@ function initIndexPage() {
   if (!isConfigured() && banner) banner.classList.remove("hidden");
 
   let quoteIndex = 0;
-  document.getElementById("nextQuoteBtn")?.addEventListener("click", () => {
-    quoteIndex = (quoteIndex + 1) % QUOTES.length;
-    document.getElementById("quoteText").textContent = `« ${QUOTES[quoteIndex].text} »`;
-    document.getElementById("quoteAuthor").textContent = `— ${QUOTES[quoteIndex].author}`;
-  });
+  const quoteTextEl = document.getElementById("quoteText");
+  const quoteAuthorEl = document.getElementById("quoteAuthor");
+  const nextQuoteBtn = document.getElementById("nextQuoteBtn");
+
+  if (nextQuoteBtn && quoteTextEl && quoteAuthorEl) {
+    nextQuoteBtn.addEventListener("click", () => {
+      quoteIndex = (quoteIndex + 1) % QUOTES.length;
+      quoteTextEl.textContent = `« ${QUOTES[quoteIndex].text} »`;
+      quoteAuthorEl.textContent = `— ${QUOTES[quoteIndex].author}`;
+    });
+  }
 
   let cachedSubjects = [];
 
   async function renderSubjects() {
     cachedSubjects = await apiGetSubjects();
     const grid = document.getElementById("subjectsGrid");
+    if (!grid) return;
     grid.innerHTML = "";
 
-    cachedSubjects.forEach(sub => {
+    cachedSubjects.forEach((sub, idx) => {
       const pdfCount = (sub.pdfs || []).length;
+      const subId = sub.id || sub.name || `subject-${idx}`;
       const card = document.createElement("a");
-      card.href = `matiere.html?id=${encodeURIComponent(sub.id)}`;
+      card.href = `matiere.html?id=${encodeURIComponent(subId)}`;
       card.className = "subject-card";
       card.style.setProperty("--card-accent", sub.color || "#3b5bdb");
       card.innerHTML = `
         <div class="subject-card-top">
           <div class="subject-icon">${renderIcon(sub.icon, sub.name)}</div>
-          <button class="delete-subject-btn" title="Supprimer cette matière et son dossier Drive" data-del="${sub.id}">🗑️</button>
+          <button class="delete-subject-btn" type="button" title="Supprimer cette matière et son dossier Drive" data-del="${subId}">🗑️</button>
         </div>
         <div>
           <h3>${sub.name}</h3>
@@ -182,18 +221,21 @@ function initIndexPage() {
         </div>
       `;
 
-      card.querySelector("[data-del]").addEventListener("click", async (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        if (!isConfigured()) {
-          alert("Configurez d'abord APPS_SCRIPT_URL dans js/config.js.");
-          return;
-        }
-        if (confirm(`Supprimer la matière « ${sub.name} » et déplacer son dossier vers la corbeille Google Drive ?`)) {
-          await apiPost({ action: "deleteSubject", folderId: sub.id });
-          renderSubjects();
-        }
-      });
+      const delBtn = card.querySelector("[data-del]");
+      if (delBtn) {
+        delBtn.addEventListener("click", async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!isConfigured()) {
+            alert("Configurez d'abord APPS_SCRIPT_URL dans js/config.js.");
+            return;
+          }
+          if (confirm(`Supprimer la matière « ${sub.name} » et déplacer son dossier vers la corbeille Google Drive ?`)) {
+            await apiPost({ action: "deleteSubject", folderId: subId });
+            renderSubjects();
+          }
+        });
+      }
 
       grid.appendChild(card);
     });
@@ -202,80 +244,95 @@ function initIndexPage() {
   renderSubjects();
 
   const subjectModal = document.getElementById("subjectModal");
-  document.getElementById("addSubjectBtn").addEventListener("click", () => subjectModal.classList.remove("hidden"));
+  const addSubjectBtn = document.getElementById("addSubjectBtn");
+  const subjectForm = document.getElementById("subjectForm");
 
-  document.getElementById("subjectForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    if (!isConfigured()) {
-      alert("Configurez d'abord APPS_SCRIPT_URL dans js/config.js.");
-      return;
-    }
-    const name = document.getElementById("subjectName").value.trim();
-    const icon = document.getElementById("subjectIcon").value.trim() || "📘";
-    const color = document.getElementById("subjectColor").value;
-    if (!name) return;
+  if (addSubjectBtn && subjectModal) {
+    addSubjectBtn.addEventListener("click", () => subjectModal.classList.remove("hidden"));
+  }
 
-    await apiPost({ action: "createSubject", name, icon, color });
-    document.getElementById("subjectForm").reset();
-    subjectModal.classList.add("hidden");
-    renderSubjects();
-  });
+  if (subjectForm && subjectModal) {
+    subjectForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isConfigured()) {
+        alert("Configurez d'abord APPS_SCRIPT_URL dans js/config.js.");
+        return;
+      }
+      const name = document.getElementById("subjectName").value.trim();
+      const icon = document.getElementById("subjectIcon").value.trim() || "📘";
+      const color = document.getElementById("subjectColor").value;
+      if (!name) return;
+
+      await apiPost({ action: "createSubject", name, icon, color });
+      subjectForm.reset();
+      subjectModal.classList.add("hidden");
+      renderSubjects();
+    });
+  }
 
   const globalSearch = document.getElementById("globalSearch");
   const searchSection = document.getElementById("searchResultsSection");
   const searchGrid = document.getElementById("searchResultsGrid");
 
-  globalSearch.addEventListener("input", () => {
-    const q = globalSearch.value.trim().toLowerCase();
-    if (!q) {
-      searchSection.classList.add("hidden");
-      return;
-    }
-    const results = [];
-    cachedSubjects.forEach(sub => {
-      (sub.pdfs || []).forEach(pdf => {
-        if (pdf.title.toLowerCase().includes(q) || pdf.name.toLowerCase().includes(q) || sub.name.toLowerCase().includes(q)) {
-          results.push({ sub, pdf });
-        }
+  if (globalSearch && searchSection && searchGrid) {
+    globalSearch.addEventListener("input", () => {
+      const q = globalSearch.value.trim().toLowerCase();
+      if (!q) {
+        searchSection.classList.add("hidden");
+        return;
+      }
+      const results = [];
+      cachedSubjects.forEach(sub => {
+        (sub.pdfs || []).forEach(pdf => {
+          const title = String(pdf.title || pdf.name || "");
+          const name = String(pdf.name || pdf.title || "");
+          const subName = String(sub.name || "");
+          if (title.toLowerCase().includes(q) || name.toLowerCase().includes(q) || subName.toLowerCase().includes(q)) {
+            results.push({ sub, pdf });
+          }
+        });
+      });
+
+      searchSection.classList.remove("hidden");
+      searchGrid.innerHTML = "";
+
+      if (!results.length) {
+        searchGrid.innerHTML = `<p class="muted">Aucun PDF trouvé pour « ${q} ».</p>`;
+        return;
+      }
+
+      results.forEach(({ sub, pdf }) => {
+        const card = document.createElement("div");
+        card.className = "note-card";
+        card.innerHTML = `
+          <span class="tag">${renderIcon(sub.icon, sub.name)} ${sub.name}</span>
+          <h3>${pdf.title || pdf.name}</h3>
+          <p class="muted" style="margin-bottom:12px;">${pdf.name || ""}</p>
+          <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" data-read>📖 Lire sur le site</button>
+            <a href="${pdf.url || getPdfPreviewUrl(pdf)}" target="_blank" rel="noopener" class="btn-link">Ouvrir sur Drive ↗</a>
+          </div>
+        `;
+        card.querySelector("[data-read]").addEventListener("click", () => openPdfModal(pdf));
+        searchGrid.appendChild(card);
       });
     });
+  }
 
-    searchSection.classList.remove("hidden");
-    searchGrid.innerHTML = "";
-
-    if (!results.length) {
-      searchGrid.innerHTML = `<p class="muted">Aucun PDF trouvé pour « ${q} ».</p>`;
-      return;
-    }
-
-    results.forEach(({ sub, pdf }) => {
-      const card = document.createElement("div");
-      card.className = "note-card";
-      card.innerHTML = `
-        <span class="tag">${renderIcon(sub.icon, sub.name)} ${sub.name}</span>
-        <h3>${pdf.title}</h3>
-        <p class="muted" style="margin-bottom:12px;">${pdf.name}</p>
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
-          <button type="button" class="btn btn-primary" data-read>📖 Lire sur le site</button>
-          <a href="${pdf.url}" target="_blank" rel="noopener" class="btn-link">Ouvrir sur Drive ↗</a>
-        </div>
-      `;
-      card.querySelector("[data-read]").addEventListener("click", () => openPdfModal(pdf));
-      searchGrid.appendChild(card);
+  const clearSearchBtn = document.getElementById("clearSearchBtn");
+  if (clearSearchBtn && globalSearch && searchSection) {
+    clearSearchBtn.addEventListener("click", () => {
+      globalSearch.value = "";
+      searchSection.classList.add("hidden");
     });
-  });
-
-  document.getElementById("clearSearchBtn").addEventListener("click", () => {
-    globalSearch.value = "";
-    searchSection.classList.add("hidden");
-  });
+  }
 }
 
 async function initSubjectPage() {
   const params = new URLSearchParams(window.location.search);
   const subjectId = params.get("id");
   const subjects = await apiGetSubjects();
-  const subject = subjects.find(s => s.id === subjectId);
+  const subject = subjects.find(s => String(s.id) === String(subjectId) || String(s.name) === String(subjectId));
 
   if (!subject) {
     window.location.href = "index.html";
@@ -283,30 +340,43 @@ async function initSubjectPage() {
   }
 
   document.title = `${subject.name} — Révi'Notes Drive`;
-  document.getElementById("subjectIconDisplay").innerHTML = renderIcon(subject.icon, subject.name);
-  document.getElementById("subjectTitleDisplay").textContent = subject.name;
-  document.getElementById("driveFolderLinkWrap").innerHTML = subject.folderUrl
-    ? `<a href="${subject.folderUrl}" target="_blank" rel="noopener" class="btn-link">📁 Voir le dossier sur Google Drive</a>`
-    : "Dossier local de démonstration";
+  const iconEl = document.getElementById("subjectIconDisplay");
+  const titleEl = document.getElementById("subjectTitleDisplay");
+  const linkWrap = document.getElementById("driveFolderLinkWrap");
+
+  if (iconEl) iconEl.innerHTML = renderIcon(subject.icon, subject.name);
+  if (titleEl) titleEl.textContent = subject.name;
+  if (linkWrap) {
+    linkWrap.innerHTML = subject.folderUrl
+      ? `<a href="${subject.folderUrl}" target="_blank" rel="noopener" class="btn-link">📁 Voir le dossier sur Google Drive</a>`
+      : "Dossier local de démonstration";
+  }
 
   async function refreshSubject() {
     const freshSubjects = await apiGetSubjects();
-    const fresh = freshSubjects.find(s => s.id === subjectId) || subject;
+    const fresh = freshSubjects.find(s => String(s.id) === String(subject.id) || String(s.name) === String(subject.name)) || subject;
     const allPdfs = fresh.pdfs || [];
-    document.getElementById("subjectCountDisplay").textContent = `${allPdfs.length} PDF dans ce dossier`;
+    const countEl = document.getElementById("subjectCountDisplay");
+    if (countEl) countEl.textContent = `${allPdfs.length} PDF dans ce dossier`;
 
-    const q = document.getElementById("subjectSearch").value.trim().toLowerCase();
-    const filtered = allPdfs.filter(p => !q || p.title.toLowerCase().includes(q) || p.name.toLowerCase().includes(q));
+    const searchInput = document.getElementById("subjectSearch");
+    const q = searchInput ? searchInput.value.trim().toLowerCase() : "";
+    const filtered = allPdfs.filter(p => {
+      const t = String(p.title || p.name || "").toLowerCase();
+      const n = String(p.name || p.title || "").toLowerCase();
+      return !q || t.includes(q) || n.includes(q);
+    });
 
     const grid = document.getElementById("pdfButtonsGrid");
     const empty = document.getElementById("emptyPdfs");
+    if (!grid) return;
     grid.innerHTML = "";
 
     if (!filtered.length) {
-      empty.classList.remove("hidden");
+      if (empty) empty.classList.remove("hidden");
       return;
     }
-    empty.classList.add("hidden");
+    if (empty) empty.classList.add("hidden");
 
     filtered.forEach(pdf => {
       const wrap = document.createElement("div");
@@ -317,18 +387,18 @@ async function initSubjectPage() {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "pdf-title-btn";
-      btn.innerHTML = `<span>📄</span><span>${pdf.title}</span>`;
+      btn.innerHTML = `<span>📄</span><span>${pdf.title || pdf.name}</span>`;
       btn.addEventListener("click", () => openPdfModal(pdf));
       wrap.appendChild(btn);
 
-      if (isConfigured()) {
+      if (isConfigured() && pdf.id) {
         const delBtn = document.createElement("button");
         delBtn.type = "button";
         delBtn.className = "pdf-remove-btn";
         delBtn.title = "Supprimer ce PDF de Google Drive";
         delBtn.textContent = "✕";
         delBtn.addEventListener("click", async () => {
-          if (confirm(`Supprimer le PDF « ${pdf.title} » de Google Drive ?`)) {
+          if (confirm(`Supprimer le PDF « ${pdf.title || pdf.name} » de Google Drive ?`)) {
             await apiPost({ action: "deletePdf", fileId: pdf.id });
             refreshSubject();
           }
@@ -340,27 +410,31 @@ async function initSubjectPage() {
     });
   }
 
-  document.getElementById("quickPdfInput").addEventListener("change", async (e) => {
-    if (!isConfigured()) {
-      alert("Configurez d'abord APPS_SCRIPT_URL dans js/config.js.");
+  const quickInput = document.getElementById("quickPdfInput");
+  if (quickInput) {
+    quickInput.addEventListener("change", async (e) => {
+      if (!isConfigured()) {
+        alert("Configurez d'abord APPS_SCRIPT_URL dans js/config.js.");
+        e.target.value = "";
+        return;
+      }
+      const files = Array.from(e.target.files || []);
+      for (const file of files) {
+        const base64Data = await fileToBase64(file);
+        await apiPost({
+          action: "uploadPdf",
+          folderId: subject.id,
+          filename: file.name,
+          base64Data: base64Data
+        });
+      }
       e.target.value = "";
-      return;
-    }
-    const files = Array.from(e.target.files || []);
-    for (const file of files) {
-      const base64Data = await fileToBase64(file);
-      await apiPost({
-        action: "uploadPdf",
-        folderId: subject.id,
-        filename: file.name,
-        base64Data: base64Data
-      });
-    }
-    e.target.value = "";
-    refreshSubject();
-  });
+      refreshSubject();
+    });
+  }
 
-  document.getElementById("subjectSearch").addEventListener("input", refreshSubject);
+  const searchInput = document.getElementById("subjectSearch");
+  if (searchInput) searchInput.addEventListener("input", refreshSubject);
   refreshSubject();
 }
 
@@ -373,4 +447,3 @@ document.addEventListener("DOMContentLoaded", () => {
     initSubjectPage();
   }
 });
-```[cite: 19, 20]
