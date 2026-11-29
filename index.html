@@ -13,12 +13,23 @@
   <header class="topbar">
     <div class="container topbar-inner">
       <a href="index.html" class="brand">
-        <span class="brand-logo">📚</span>
+        <span class="brand-logo" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="32" height="32">
+            <rect width="36" height="36" rx="10" fill="#3b5bdb"/>
+            <path d="M9 11.5c0-1.1.9-2 2-2h6.5v17H11c-1.1 0-2-.9-2-2v-13zm18 0c0-1.1-.9-2-2-2h-6.5v17H25c1.1 0 2-.9 2-2v-13z" fill="#ffffff"/>
+            <path d="M18 9.5v17" stroke="#c7d2fe" stroke-width="1.5"/>
+          </svg>
+        </span>
         <span class="brand-name">Révi'Notes Drive</span>
       </a>
       <div class="topbar-actions">
         <div class="search-box">
-          <span class="search-icon">🔍</span>
+          <span class="search-icon" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </span>
           <input type="text" id="globalSearch" placeholder="Rechercher un PDF..." autocomplete="off" />
         </div>
         <button id="themeToggle" class="btn-icon" title="Changer de thème" aria-label="Mode sombre">🌙</button>
@@ -71,7 +82,7 @@
       <form id="subjectForm">
         <div class="form-group">
           <label for="subjectName">Nom de la matière</label>
-          <input type="text" id="subjectName" required placeholder="Ex : Informatique..." />
+          <input type="text" id="subjectName" required placeholder="Ex : Chimie organique..." />
         </div>
         <div class="form-row">
           <div class="form-group">
@@ -88,6 +99,23 @@
           <button type="submit" class="btn btn-primary">Créer le dossier</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <div id="viewModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <span class="tag">Google Drive · PDF complet</span>
+          <h3 id="viewTitle" style="margin-top:4px;"></h3>
+        </div>
+        <button class="modal-close" data-close="viewModal">✕</button>
+      </div>
+      <div id="viewAttachment" class="view-attachment"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" data-close="viewModal">Fermer</button>
+      </div>
     </div>
   </div>
 
