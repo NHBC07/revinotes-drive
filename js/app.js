@@ -10,6 +10,7 @@ function renderIcon(icon, name) {
 const THEME_KEY = "revinotes_theme";
 
 const QUOTES = [
+  { text: "Le génie est fait d'un pour cent d'inspiration et de quatre-vingt-dix-neuf pour cent de transpiration.", author: "Thomas Edison" },
   { text: "L'art consiste à travailler dur, à garder l'espoir et à ne pas perdre la tête.", author: "Nina Simone" },
   { text: "L'inspiration existe, mais il faut qu'elle vous trouve au travail.", author: "Pablo Picasso" },
   { text: "Travailler, c'est créer, c'est vivre deux fois.", author: "Albert Camus" },
